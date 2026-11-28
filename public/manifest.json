@@ -1,0 +1,17 @@
+{
+  "name": "AeroShield AI — Urban Air Quality Defense",
+  "short_name": "AeroShield",
+  "description": "GenAI-powered winter smog and urban air pollution defense engine for families and communities.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

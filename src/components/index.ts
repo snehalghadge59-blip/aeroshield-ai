@@ -1,0 +1,13 @@
+/**
+ * @fileoverview Barrel export for all React components.
+ * Provides a single import point for component consumers.
+ * @module components
+ */
+
+export { default as AqiPanel } from './AqiPanel.js';
+export { default as HealthMetricsPanel } from './HealthMetricsPanel.js';
+export { default as SafeWindowsPanel } from './SafeWindowsPanel.js';
+export { default as CorsiRosenthalPanel } from './CorsiRosenthalPanel.js';
+export { default as ActionPlanPanel } from './ActionPlanPanel.js';
+export { default as SustainableAlternativesPanel } from './SustainableAlternativesPanel.js';
+export { default as ImpactSimulator } from './ImpactSimulator.js';
