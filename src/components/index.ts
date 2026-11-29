@@ -12,3 +12,7 @@ export { default as ActionPlanPanel } from './ActionPlanPanel.js';
 export { default as SustainableAlternativesPanel } from './SustainableAlternativesPanel.js';
 export { default as ImpactSimulator, INTERVENTIONS } from './ImpactSimulator.js';
 export type { ImpactIntervention } from './ImpactSimulator.js';
+export { default as GeneratingView } from './GeneratingView.js';
+export type { GeneratingViewProps } from './GeneratingView.js';
+export { default as LandingForm } from './LandingForm.js';
+export type { LandingFormProps, LandingFormState } from './LandingForm.js';

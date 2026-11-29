@@ -41,6 +41,9 @@ import type {
  *
  * @param pm25 - 24-hour average PM2.5 concentration in µg/m³
  * @returns Full AqiResult with category, color, and metadata
+ * @example
+ * const result = calculateAqi(85);
+ * // result.aqi === 163, result.category === 'Unhealthy'
  */
 export function calculateAqi(pm25: number): AqiResult {
   // Clamp to valid range

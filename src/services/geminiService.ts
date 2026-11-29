@@ -203,7 +203,18 @@ function safeStringArray(value: unknown): readonly string[] {
  * @param pm25 - 24-hour average PM2.5 concentration in µg/m³. Must be in range [0, 500].
  * @param apiKey - Gemini API key. Stored in sessionStorage only, never persisted.
  * @returns Promise resolving to a complete, immutable DefenseBlueprint.
- * @throws Error if API call fails or response cannot be parsed as valid JSON.
+ * @throws {Error} If `apiKey` fails the `isValidApiKeyFormat` check.
+ * @throws {Error} If the Gemini API call fails (network error, quota exceeded, etc.).
+ * @throws {Error} If the API response cannot be parsed as valid JSON.
+ * @example
+ * const blueprint = await generateDefenseBlueprint(
+ *   { location: 'Delhi-NCR', memberCount: 4, highRiskGroups: [],
+ *     hasSchoolChildren: true, hasOutdoorCommuter: false,
+ *     dwellingType: 'apartment', hasSociety: false },
+ *   185,
+ *   apiKey,
+ * );
+ * console.log(blueprint.aqiResult.category); // 'Unhealthy'
  */
 export async function generateDefenseBlueprint(
   profile: FamilyProfile,
