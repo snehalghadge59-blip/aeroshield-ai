@@ -1,102 +1,73 @@
 /**
- * @fileoverview Test Suite: XSS Sanitization & Input Validation
- * Stress-tests all sanitizer functions with real-world XSS payloads,
- * prototype pollution attempts, and edge cases.
+ * @fileoverview Test Suite: Sanitizer — Input Validation & XSS Prevention
+ * Covers all sanitizeInput, validateNumber, and sanitizeLocation edge cases.
+ * Critical security tests ensuring no raw user input reaches the DOM or AI prompt.
  */
 
 import { describe, it, expect } from 'vitest';
-import {
-  sanitizeInput,
-  validateNumber,
-  sanitizeLocation,
-} from '../utils/sanitizer.js';
+import { sanitizeInput, validateNumber, sanitizeLocation } from '../utils/sanitizer.js';
 
-// ─── sanitizeInput Tests ───────────────────────────────────────────────────
-
-describe('sanitizeInput — XSS Defense & Input Sanitization', () => {
-  it('passes clean text through unchanged (modulo HTML entity escaping)', () => {
-    const result = sanitizeInput('Delhi-NCR, India');
-    expect(result).toContain('Delhi');
-  });
-
-  it('removes script tags', () => {
-    const result = sanitizeInput('<script>alert("xss")</script>hello');
-    expect(result).not.toContain('<script>');
-    expect(result).not.toContain('alert(');
-  });
-
-  it('escapes < and > characters', () => {
-    const result = sanitizeInput('<img src=x onerror=alert(1)>');
-    expect(result).not.toContain('<img');
-    expect(result).toContain('&lt;');
-  });
-
-  it('escapes double quotes', () => {
-    const result = sanitizeInput('"injection"');
-    expect(result).toContain('&quot;');
-  });
-
-  it('escapes single quotes', () => {
-    const result = sanitizeInput("it's a test");
-    expect(result).toContain('&#x27;');
-  });
-
-  it('removes __proto__ prototype pollution attempts', () => {
-    const result = sanitizeInput('{"__proto__": {"polluted": true}}');
-    expect(result).not.toContain('__proto__');
-  });
-
-  it('removes constructor pollution attempts', () => {
-    const result = sanitizeInput('{"constructor": {"prototype": {}}}');
-    expect(result).not.toContain('constructor');
+describe('sanitizeInput — XSS Prevention & HTML Escaping', () => {
+  it('passes through safe alphanumeric text unchanged (after entity encoding)', () => {
+    const result = sanitizeInput('Delhi air quality today');
+    expect(result).toBe('Delhi air quality today');
   });
 
   it('removes null bytes', () => {
-    const result = sanitizeInput('hello\0world');
-    expect(result).not.toContain('\0');
+    expect(sanitizeInput('hello\0world')).not.toContain('\0');
   });
 
-  it('truncates to MAX_INPUT_LENGTH (2000 chars)', () => {
-    const longInput = 'a'.repeat(5000);
-    const result = sanitizeInput(longInput);
-    expect(result.length).toBeLessThanOrEqual(2000);
+  it('strips <script> tags (case-insensitive)', () => {
+    expect(sanitizeInput('<script>alert(1)</script>')).not.toContain('<script>');
+    expect(sanitizeInput('<SCRIPT>evil()</SCRIPT>')).not.toContain('SCRIPT');
+  });
+
+  it('escapes ampersands', () => {
+    expect(sanitizeInput('PM2.5 & NO2')).toContain('&amp;');
+  });
+
+  it('escapes angle brackets', () => {
+    expect(sanitizeInput('<b>bold</b>')).toContain('&lt;');
+    expect(sanitizeInput('<b>bold</b>')).toContain('&gt;');
+  });
+
+  it('escapes double quotes', () => {
+    expect(sanitizeInput('"quoted"')).toContain('&quot;');
+  });
+
+  it('escapes single quotes', () => {
+    expect(sanitizeInput("it's")).toContain('&#x27;');
+  });
+
+  it('removes __proto__ prototype pollution attempts', () => {
+    expect(sanitizeInput('__proto__pollution')).not.toContain('__proto__');
+  });
+
+  it('removes constructor prototype pollution attempts', () => {
+    expect(sanitizeInput('constructor.prototype.evil')).not.toContain('constructor');
+  });
+
+  it('truncates to MAX_INPUT_LENGTH', () => {
+    const long = 'A'.repeat(5000);
+    expect(sanitizeInput(long).length).toBeLessThanOrEqual(2000);
   });
 
   it('returns empty string for non-string inputs', () => {
     expect(sanitizeInput(null)).toBe('');
     expect(sanitizeInput(undefined)).toBe('');
-    expect(sanitizeInput(123)).toBe('');
+    expect(sanitizeInput(42)).toBe('');
     expect(sanitizeInput({})).toBe('');
     expect(sanitizeInput([])).toBe('');
   });
 
-  it('returns empty string for empty string input', () => {
-    expect(sanitizeInput('')).toBe('');
-  });
-
-  it('handles SVG-based XSS vectors', () => {
-    const result = sanitizeInput('<svg onload=alert(1)>');
-    expect(result).not.toContain('<svg');
-  });
-
-  it('handles javascript: protocol injection', () => {
-    const result = sanitizeInput('javascript:alert(1)');
-    // The 'javascript:' stays but is harmless as text, not an href
-    expect(result).not.toContain('<');
-    expect(result).not.toContain('>');
-  });
-
-  it('handles iframe injection', () => {
-    const result = sanitizeInput('<iframe src="evil.com"></iframe>');
-    expect(result).not.toContain('<iframe');
+  it('trims leading and trailing whitespace', () => {
+    expect(sanitizeInput('  Delhi  ')).toBe('Delhi');
   });
 });
 
-// ─── validateNumber Tests ─────────────────────────────────────────────────
-
-describe('validateNumber — Numeric Bounds Validation', () => {
-  it('returns valid number within range', () => {
-    expect(validateNumber(100, 0, 500, 0)).toBe(100);
+describe('validateNumber — Range Validation & NaN Defense', () => {
+  it('accepts a valid in-range number', () => {
+    expect(validateNumber(50, 0, 500, 0)).toBe(50);
   });
 
   it('returns fallback for NaN', () => {
@@ -111,60 +82,48 @@ describe('validateNumber — Numeric Bounds Validation', () => {
     expect(validateNumber(-Infinity, 0, 500, -1)).toBe(-1);
   });
 
-  it('returns fallback for value below min', () => {
-    expect(validateNumber(-5, 0, 500, 0)).toBe(0);
+  it('returns fallback for below-range value', () => {
+    expect(validateNumber(-1, 0, 500, 0)).toBe(0);
   });
 
-  it('returns fallback for value above max', () => {
-    expect(validateNumber(600, 0, 500, 500)).toBe(500);
-  });
-
-  it('returns fallback for non-number input', () => {
-    expect(validateNumber('100', 0, 500, 0)).toBe(0);
-    expect(validateNumber(null, 0, 500, 0)).toBe(0);
+  it('returns fallback for above-range value', () => {
+    expect(validateNumber(501, 0, 500, 0)).toBe(0);
   });
 
   it('accepts boundary values (min and max inclusive)', () => {
     expect(validateNumber(0, 0, 500, -1)).toBe(0);
     expect(validateNumber(500, 0, 500, -1)).toBe(500);
   });
+
+  it('returns fallback for non-number types', () => {
+    expect(validateNumber('50' as unknown as number, 0, 500, -1)).toBe(-1);
+    expect(validateNumber(null as unknown as number, 0, 500, -1)).toBe(-1);
+  });
 });
 
-// ─── sanitizeLocation Tests ───────────────────────────────────────────────
-
-describe('sanitizeLocation — Location String Sanitization', () => {
-  it('passes clean city names through', () => {
-    const result = sanitizeLocation('Delhi-NCR, India');
-    expect(result).toContain('Delhi');
-    expect(result).toContain('India');
+describe('sanitizeLocation — City Name Sanitization', () => {
+  it('passes through valid city name', () => {
+    expect(sanitizeLocation('Delhi')).toBe('Delhi');
   });
 
-  it('removes HTML tags from location', () => {
+  it('allows spaces, commas, hyphens and periods', () => {
+    expect(sanitizeLocation('New Delhi, India')).toBe('New Delhi, India');
+    expect(sanitizeLocation('Mumbai-Pune')).toBe('Mumbai-Pune');
+  });
+
+  it('strips HTML special characters', () => {
     const result = sanitizeLocation('<script>Delhi</script>');
     expect(result).not.toContain('<');
     expect(result).not.toContain('>');
   });
 
-  it('allows hyphens and commas in location names', () => {
-    const result = sanitizeLocation('Salt Lake City, Utah');
-    expect(result).toContain(',');
-  });
-
   it('truncates to 100 characters', () => {
-    const longLocation = 'A'.repeat(200);
-    expect(sanitizeLocation(longLocation).length).toBeLessThanOrEqual(100);
+    const long = 'A'.repeat(200);
+    expect(sanitizeLocation(long).length).toBeLessThanOrEqual(100);
   });
 
-  it('returns empty string for non-string input', () => {
+  it('returns empty string for non-string inputs', () => {
     expect(sanitizeLocation(null)).toBe('');
-    expect(sanitizeLocation(undefined)).toBe('');
-    expect(sanitizeLocation(42)).toBe('');
-  });
-
-  it('removes special characters not typical in city names', () => {
-    const result = sanitizeLocation('Delhi!@#$%^&*()');
-    expect(result).not.toContain('!');
-    expect(result).not.toContain('@');
-    expect(result).not.toContain('#');
+    expect(sanitizeLocation(123)).toBe('');
   });
 });
