@@ -16,3 +16,5 @@ export { default as GeneratingView } from './GeneratingView.js';
 export type { GeneratingViewProps } from './GeneratingView.js';
 export { default as LandingForm } from './LandingForm.js';
 export type { LandingFormProps, LandingFormState } from './LandingForm.js';
+export { default as ResultsView } from './ResultsView.js';
+export type { ResultsViewProps } from './ResultsView.js';

@@ -129,6 +129,40 @@ describe('components barrel (index.ts)', () => {
   });
 });
 
+// ── ResultsView module contract ───────────────────────────────────────────
+
+describe('ResultsView module', () => {
+  it('exports a default function (the component)', async () => {
+    const mod = await import('../components/ResultsView.js');
+    expect(typeof mod.default).toBe('function');
+  });
+
+  it('default export is named ResultsView', async () => {
+    const mod = await import('../components/ResultsView.js');
+    expect(mod.default.name).toBe('ResultsView');
+  });
+
+  it('component accepts a single props argument', async () => {
+    const mod = await import('../components/ResultsView.js');
+    expect(mod.default.length).toBe(1);
+  });
+});
+
+// ── components/index re-exports ResultsView ───────────────────────────────
+
+describe('components barrel ResultsView export', () => {
+  it('re-exports ResultsView as a function', async () => {
+    const barrel = await import('../components/index.js');
+    expect(typeof barrel.ResultsView).toBe('function');
+  });
+
+  it('ResultsView and default export match', async () => {
+    const barrel = await import('../components/index.js');
+    const mod = await import('../components/ResultsView.js');
+    expect(barrel.ResultsView).toBe(mod.default);
+  });
+});
+
 // ── geminiService refactored helpers ─────────────────────────────────────
 
 describe('geminiService public API', () => {

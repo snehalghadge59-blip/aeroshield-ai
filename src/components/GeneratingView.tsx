@@ -33,10 +33,11 @@ export interface GeneratingViewProps {
  */
 export default function GeneratingView({ location }: GeneratingViewProps): ReactNode {
   return (
-    <div
+    <main
+      id="main-content"
+      aria-label="Generating defense blueprint"
       role="status"
       aria-live="polite"
-      aria-label="Generating defense blueprint, please wait"
       aria-busy="true"
       style={{
         display: 'flex',
@@ -60,6 +61,6 @@ export default function GeneratingView({ location }: GeneratingViewProps): React
           <strong style={{ color: 'var(--color-text-primary)' }}>{location}</strong>
         </p>
       </div>
-    </div>
+    </main>
   );
 }

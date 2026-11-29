@@ -6,7 +6,7 @@
  * @module components/ImpactSimulator
  */
 
-import { useState, useMemo, memo, type ReactNode } from 'react';
+import { useState, useMemo, memo, useCallback, type ReactNode } from 'react';
 import { Sliders, CheckCircle2 } from 'lucide-react';
 import { BERKELEY_EARTH_CIGARETTE_CONSTANT } from '../constants/index.js';
 
@@ -103,7 +103,13 @@ function ImpactSimulatorComponent({ basePm25 }: ImpactSimulatorProps): ReactNode
     () => new Set(['cr_purifier', 'diurnal_ventilation', 'induction_cooking'])
   );
 
-  const toggleIntervention = (id: string): void => {
+  /**
+   * Toggles an intervention on or off in the selected set.
+   * Wrapped in useCallback to prevent unnecessary child re-renders.
+   *
+   * @param id - The intervention ID to toggle.
+   */
+  const toggleIntervention = useCallback((id: string): void => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) {
@@ -113,7 +119,7 @@ function ImpactSimulatorComponent({ basePm25 }: ImpactSimulatorProps): ReactNode
       }
       return next;
     });
-  };
+  }, []);
 
   const visibleInterventions = useMemo(
     () => INTERVENTIONS.filter((item) => item.targetScope === activeScope),
