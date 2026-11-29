@@ -8,7 +8,7 @@ import type { AqiCategory, PrimaryPollutant } from '../types/index.js';
 
 /** Application metadata */
 export const APP_NAME = 'AeroShield AI' as const;
-export const APP_VERSION = '1.0.0' as const;
+export const APP_VERSION = '1.1.0' as const;
 export const APP_DESCRIPTION =
   'Autonomous Urban Air Quality Defense Engine — GenAI-powered smog & pollution assistant for families & communities' as const;
 

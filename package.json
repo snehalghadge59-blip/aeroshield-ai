@@ -1,7 +1,7 @@
 {
   "name": "aeroshield-ai",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Autonomous Urban Air Quality Defense Engine — GenAI-powered smog & pollution assistant for families & communities. Powered by Google Gemini 2.0 Flash.",
   "type": "module",
   "scripts": {

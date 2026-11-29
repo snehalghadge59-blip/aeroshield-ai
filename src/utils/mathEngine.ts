@@ -186,20 +186,22 @@ export function calculateSafeActivityWindows(
 ): readonly SafeActivityWindow[] {
   const windows: SafeActivityWindow[] = [];
 
-  // Mid-day safe window (inversion breaks with solar heating)
-  if (aqiValue <= 300) {
-    windows.push({
-      startHour: WINTER_SAFE_HOURS[0],
-      endHour: WINTER_SAFE_HOURS[WINTER_SAFE_HOURS.length - 1],
-      activityType: aqiValue <= 100
-        ? 'Outdoor exercise, school activities, grocery trips'
-        : 'Essential errands only — minimize exertion',
-      relativeAqiReduction: '30–45% lower than morning peak',
-      notes: 'Solar heating between 12:00–15:00 disperses the nocturnal thermal inversion layer. This is the daily optimal window.',
-    });
-  }
+  // Mid-day window — always present, activity type scales with AQI severity
+  windows.push({
+    startHour: WINTER_SAFE_HOURS[0],
+    endHour: WINTER_SAFE_HOURS[WINTER_SAFE_HOURS.length - 1],
+    activityType: aqiValue <= 100
+      ? 'Outdoor exercise, school activities, grocery trips'
+      : aqiValue <= 300
+        ? 'Essential errands only — minimize exertion outdoors'
+        : 'EMERGENCY INDOOR SHELTER — no outdoor activity. Open windows only if indoor > outdoor AQI.',
+    relativeAqiReduction: aqiValue <= 300 ? '30–45% lower than morning peak' : 'No safe outdoor window — AQI Hazardous',
+    notes: aqiValue <= 300
+      ? 'Solar heating between 12:00–15:00 disperses the nocturnal thermal inversion layer. This is the daily optimal window.'
+      : 'AQI is Hazardous (>300). All outdoor activity should be suspended. Run DIY Corsi-Rosenthal purifiers continuously. Seal doors and windows with draft strips.',
+  });
 
-  // Early morning danger window
+  // Early morning danger window — peak thermal inversion + combustion emissions
   const worstHourStart = WINTER_INVERSION_PEAK_HOURS[0];
   const worstHourEnd = WINTER_INVERSION_PEAK_HOURS[4];
   windows.push({
