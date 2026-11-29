@@ -25,6 +25,7 @@ import {
   isValidApiKeyFormat,
 } from '../services/geminiService.js';
 import { sanitizeInput, sanitizeLocation, validateNumber } from '../utils/sanitizer.js';
+import { useFocusReset } from '../hooks/index.js';
 import GeneratingView from './GeneratingView.js';
 import ResultsView from './ResultsView.js';
 import LandingForm, { type LandingFormState } from './LandingForm.js';
@@ -77,6 +78,13 @@ const INITIAL_STATE: Readonly<DashboardState> = {
 export default function Dashboard(): ReactNode {
   const [state, setState] = useState<DashboardState>(INITIAL_STATE);
   const storedKey = useMemo(() => getApiKey(), []);
+
+  /**
+   * Focus reset ref: when the phase changes, keyboard focus moves to
+   * `<main id="main-content">` so screen reader users are oriented correctly
+   * after each view transition (WCAG 2.4.3 Focus Order).
+   */
+  const mainRef = useFocusReset<HTMLElement>(state.phase);
 
   /** Resets the application to the initial landing state. */
   const handleReset = useCallback((): void => {
@@ -186,7 +194,7 @@ export default function Dashboard(): ReactNode {
   const isGenerating: boolean = currentPhase === 'generating';
 
   if (currentPhase === 'generating') {
-    return <GeneratingView location={state.location} />;
+    return <GeneratingView location={state.location} mainRef={mainRef} />;
   }
 
   if (currentPhase === 'results' && state.blueprint) {
@@ -196,6 +204,7 @@ export default function Dashboard(): ReactNode {
         location={state.location}
         onReset={handleReset}
         onCalendarDownload={handleCalendarDownload}
+        mainRef={mainRef}
       />
     );
   }
@@ -233,6 +242,7 @@ export default function Dashboard(): ReactNode {
         onFieldChange={handleFieldChange}
         onGenerate={() => void handleGenerate()}
         onPreset={handlePreset}
+        mainRef={mainRef}
       />
     </div>
   );

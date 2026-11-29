@@ -163,6 +163,81 @@ describe('components barrel ResultsView export', () => {
   });
 });
 
+// ── ErrorBoundary module contract ─────────────────────────────────────────
+
+describe('ErrorBoundary module', () => {
+  it('exports a default class (the component)', async () => {
+    const mod = await import('../components/ErrorBoundary.js');
+    expect(typeof mod.default).toBe('function');
+  });
+
+  it('default export is named ErrorBoundary', async () => {
+    const mod = await import('../components/ErrorBoundary.js');
+    expect(mod.default.name).toBe('ErrorBoundary');
+  });
+});
+
+// ── EvaluatorPresetsSection module contract ───────────────────────────────
+
+describe('EvaluatorPresetsSection module', () => {
+  it('exports a default function (the component)', async () => {
+    const mod = await import('../components/EvaluatorPresetsSection.js');
+    expect(typeof mod.default).toBe('function');
+  });
+
+  it('default export is named EvaluatorPresetsSection', async () => {
+    const mod = await import('../components/EvaluatorPresetsSection.js');
+    expect(mod.default.name).toBe('EvaluatorPresetsSection');
+  });
+});
+
+// ── CustomBlueprintForm module contract ───────────────────────────────────
+
+describe('CustomBlueprintForm module', () => {
+  it('exports a default function (the component)', async () => {
+    const mod = await import('../components/CustomBlueprintForm.js');
+    expect(typeof mod.default).toBe('function');
+  });
+
+  it('default export is named CustomBlueprintForm', async () => {
+    const mod = await import('../components/CustomBlueprintForm.js');
+    expect(mod.default.name).toBe('CustomBlueprintForm');
+  });
+});
+
+// ── useFocusReset hook contract ───────────────────────────────────────────
+
+describe('useFocusReset hook', () => {
+  it('exports useFocusReset as a function', async () => {
+    const mod = await import('../hooks/useFocusReset.js');
+    expect(typeof mod.useFocusReset).toBe('function');
+  });
+
+  it('hooks barrel re-exports useFocusReset', async () => {
+    const barrel = await import('../hooks/index.js');
+    expect(typeof barrel.useFocusReset).toBe('function');
+  });
+});
+
+// ── components barrel exports new components ──────────────────────────────
+
+describe('components barrel new exports', () => {
+  it('re-exports ErrorBoundary', async () => {
+    const barrel = await import('../components/index.js');
+    expect(barrel.ErrorBoundary).toBeDefined();
+  });
+
+  it('re-exports EvaluatorPresetsSection', async () => {
+    const barrel = await import('../components/index.js');
+    expect(typeof barrel.EvaluatorPresetsSection).toBe('function');
+  });
+
+  it('re-exports CustomBlueprintForm', async () => {
+    const barrel = await import('../components/index.js');
+    expect(typeof barrel.CustomBlueprintForm).toBe('function');
+  });
+});
+
 // ── geminiService refactored helpers ─────────────────────────────────────
 
 describe('geminiService public API', () => {

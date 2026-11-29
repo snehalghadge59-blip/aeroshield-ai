@@ -11,7 +11,7 @@
  * @module components/ResultsView
  */
 
-import { type ReactNode } from 'react';
+import { type ReactNode, type RefObject } from 'react';
 import { MapPin, Download } from 'lucide-react';
 import { APP_NAME } from '../constants/index.js';
 import AqiPanel from './AqiPanel.js';
@@ -35,6 +35,12 @@ export interface ResultsViewProps {
   readonly onReset: () => void;
   /** Called when user clicks "Calendar .ics" to download safe windows. */
   readonly onCalendarDownload: () => void;
+  /**
+   * Optional ref for the `<main>` element.
+   * When provided, focus is programmatically moved here on mount (view transition).
+   * @see useFocusReset
+   */
+  readonly mainRef?: RefObject<HTMLElement | null>;
 }
 
 /**
@@ -53,6 +59,7 @@ export interface ResultsViewProps {
  *   location="Delhi-NCR"
  *   onReset={handleReset}
  *   onCalendarDownload={handleCalendarDownload}
+ *   mainRef={mainRef}
  * />
  */
 export default function ResultsView({
@@ -60,6 +67,7 @@ export default function ResultsView({
   location,
   onReset,
   onCalendarDownload,
+  mainRef,
 }: ResultsViewProps): ReactNode {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--color-bg-primary)' }}>
@@ -115,9 +123,11 @@ export default function ResultsView({
 
       {/* Main Results Grid */}
       <main
+        ref={mainRef}
         id="main-content"
         aria-label="AeroShield Defense Blueprint Dashboard"
-        style={{ padding: '1.5rem 0 3rem' }}
+        tabIndex={-1}
+        style={{ padding: '1.5rem 0 3rem', outline: 'none' }}
       >
         <div className="container">
           {/* Health Advisory Banner */}

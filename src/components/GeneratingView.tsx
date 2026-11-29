@@ -8,7 +8,7 @@
  * @module components/GeneratingView
  */
 
-import type { ReactNode } from 'react';
+import { type ReactNode, type RefObject } from 'react';
 
 /**
  * Props for the GeneratingView component.
@@ -16,6 +16,12 @@ import type { ReactNode } from 'react';
 export interface GeneratingViewProps {
   /** The city/location name being analysed, displayed in the loading message. */
   readonly location: string;
+  /**
+   * Optional ref for the `<main>` element.
+   * When provided, focus is programmatically moved here on mount (view transition).
+   * @see useFocusReset
+   */
+  readonly mainRef?: RefObject<HTMLElement | null>;
 }
 
 /**
@@ -24,21 +30,26 @@ export interface GeneratingViewProps {
  * Uses `role="status"` and `aria-live="polite"` so screen readers announce
  * the transition into this view without interrupting other ongoing speech.
  * `aria-busy="true"` signals to AT that content is still loading.
+ * `tabIndex={-1}` allows the element to receive programmatic focus from
+ * the `useFocusReset` hook without appearing in the natural tab order.
  *
  * @param props - Component props.
  * @param props.location - City/region name displayed in the subtitle.
+ * @param props.mainRef - Optional ref to receive programmatic focus on mount.
  * @returns A full-screen animated loading indicator ReactNode.
  * @example
- * <GeneratingView location="Delhi-NCR, India" />
+ * <GeneratingView location="Delhi-NCR, India" mainRef={mainRef} />
  */
-export default function GeneratingView({ location }: GeneratingViewProps): ReactNode {
+export default function GeneratingView({ location, mainRef }: GeneratingViewProps): ReactNode {
   return (
     <main
+      ref={mainRef}
       id="main-content"
       aria-label="Generating defense blueprint"
       role="status"
       aria-live="polite"
       aria-busy="true"
+      tabIndex={-1}
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -47,6 +58,7 @@ export default function GeneratingView({ location }: GeneratingViewProps): React
         minHeight: '100vh',
         gap: '1.5rem',
         background: 'var(--color-bg-primary)',
+        outline: 'none',
       }}
     >
       <span style={{ fontSize: '3rem' }} aria-hidden="true">🌬️</span>
