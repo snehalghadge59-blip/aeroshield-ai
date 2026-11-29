@@ -180,6 +180,8 @@ Respond with ONLY a valid JSON object (no markdown, no code blocks) matching thi
  *
  * @param value - Unknown value from JSON.parse output.
  * @returns A readonly string array, guaranteed safe for rendering.
+ * @example
+ * safeStringArray(['hello', 42, 'world']); // ['hello', 'world']
  */
 function safeStringArray(value: unknown): readonly string[] {
   if (!Array.isArray(value)) return [];
@@ -189,22 +191,143 @@ function safeStringArray(value: unknown): readonly string[] {
 }
 
 /**
+ * Calls the Gemini API with the given prompt and returns raw text response.
+ *
+ * @param apiKey - Pre-validated Gemini API key.
+ * @param prompt - Sanitized multi-agent defense prompt.
+ * @returns Raw text from the Gemini response.
+ * @throws {Error} If the Gemini API call fails (network, quota, etc.).
+ */
+async function callGeminiApi(apiKey: string, prompt: string): Promise<string> {
+  const ai = new GoogleGenAI({ apiKey: apiKey.trim() });
+  const response = await ai.models.generateContent({
+    model: GEMINI_MODEL,
+    contents: prompt,
+    config: {
+      temperature: 0.3,
+      responseMimeType: 'application/json',
+    },
+  });
+  return response.text ?? '{}';
+}
+
+/**
+ * Parses the raw Gemini JSON response with prototype-pollution safety.
+ *
+ * @param rawText - Raw JSON string from Gemini API response.
+ * @returns A clean Record object with no prototype chain.
+ * @throws {Error} If rawText is not a valid JSON object.
+ */
+function parseGeminiResponse(rawText: string): Record<string, unknown> {
+  let temp: unknown;
+  try {
+    temp = JSON.parse(rawText);
+  } catch {
+    logger.error('Failed to parse Gemini JSON response', rawText.slice(0, 200));
+    throw new Error('AI response could not be parsed. Please try again.');
+  }
+  if (typeof temp !== 'object' || temp === null || Array.isArray(temp)) {
+    throw new Error('AI response could not be parsed. Please try again.');
+  }
+  // Prototype-pollution-safe: create a clean object with no prototype chain
+  return Object.assign(
+    Object.create(null) as Record<string, unknown>,
+    temp as Record<string, unknown>,
+  );
+}
+
+/**
+ * Extracts and validates SustainableAlternative items from a parsed AI response.
+ *
+ * @param parsed - Prototype-safe parsed AI response object.
+ * @returns A readonly array of validated SustainableAlternative objects.
+ */
+function extractSustainableAlternatives(
+  parsed: Record<string, unknown>,
+): readonly SustainableAlternative[] {
+  const rawAlts = Array.isArray(parsed['sustainableAlternatives'])
+    ? (parsed['sustainableAlternatives'] as unknown[])
+    : [];
+  return rawAlts
+    .filter((item): item is Record<string, unknown> => typeof item === 'object' && item !== null)
+    .map((item) => ({
+      conventionalPractice: sanitizeInput(item['conventionalPractice']),
+      alternative: sanitizeInput(item['alternative']),
+      co2SavedKgPerYear: typeof item['co2SavedKgPerYear'] === 'number' ? item['co2SavedKgPerYear'] : 0,
+      pm25ReductionUgM3: typeof item['pm25ReductionUgM3'] === 'number' ? item['pm25ReductionUgM3'] : 0,
+      moneySavedInrPerYear: typeof item['moneySavedInrPerYear'] === 'number' ? item['moneySavedInrPerYear'] : 0,
+      adoptionDifficulty: ([1, 2, 3, 4, 5].includes(item['adoptionDifficulty'] as number)
+        ? item['adoptionDifficulty']
+        : 3) as 1 | 2 | 3 | 4 | 5,
+    }));
+}
+
+/**
+ * Assembles the complete DefenseBlueprint by merging deterministic math
+ * calculations with sanitized AI-generated narrative content.
+ *
+ * @param profile - Validated family profile.
+ * @param pm25 - Validated PM2.5 value in µg/m³.
+ * @param parsed - Prototype-safe parsed AI response.
+ * @returns A fully typed, immutable DefenseBlueprint.
+ */
+function assembleBlueprintFromParsed(
+  profile: FamilyProfile,
+  pm25: number,
+  parsed: Record<string, unknown>,
+): DefenseBlueprint {
+  const aqiResult = calculateAqi(pm25);
+  const cigaretteEquivalence = calculateCigaretteEquivalence(pm25);
+  const corsiRosenthalSpec = calculateCorsiRosenthalSpec(
+    profile.dwellingType === 'house' ? 25 : 18,
+  );
+  const safeWindows = calculateSafeActivityWindows(aqiResult.aqi);
+
+  const icsEvents = safeWindows
+    .filter((w) => !w.activityType.startsWith('AVOID'))
+    .map((w) =>
+      generateIcsEvent(
+        `🌬️ AeroShield Safe Window — ${sanitizeInput(profile.location)}`,
+        w.startHour,
+        w.endHour,
+        `Location: ${sanitizeInput(profile.location)}\nAQI: ${aqiResult.aqi} (${aqiResult.category})\n${w.notes}`,
+      ),
+    );
+
+  const healthAdvisory =
+    typeof parsed['healthAdvisory'] === 'string'
+      ? sanitizeInput(parsed['healthAdvisory'])
+      : 'Health advisory unavailable. Please retry.';
+
+  return {
+    aqiResult,
+    cigaretteEquivalence,
+    safeWindows,
+    indoorActionPlan: safeStringArray(parsed['indoorActionPlan']),
+    lowEmissionRoutine: safeStringArray(parsed['lowEmissionRoutine']),
+    sustainableAlternatives: extractSustainableAlternatives(parsed),
+    communityActions: safeStringArray(parsed['communityActions']),
+    corsiRosenthalSpec,
+    calendarIcsContent: generateIcsCalendar(icsEvents),
+    healthAdvisory,
+  };
+}
+
+/**
  * Generates a complete AeroShield Defense Blueprint using Gemini 2.0 Flash.
  *
- * Architecture:
- * 1. Validates API key format before use
- * 2. Builds sanitized multi-agent prompt
- * 3. Calls Gemini API with low temperature for deterministic output
- * 4. Parses JSON response with prototype-pollution-safe validation
- * 5. Merges AI output with deterministic math calculations
- * 6. Returns fully typed, immutable DefenseBlueprint
+ * Orchestrates four focused helpers:
+ * 1. {@link callGeminiApi}             — API call with structured JSON config
+ * 2. {@link parseGeminiResponse}        — prototype-pollution-safe JSON parsing
+ * 3. {@link assembleBlueprintFromParsed} — math calculations + AI narrative merge
+ * 4. {@link extractSustainableAlternatives} — validated alternative extraction
  *
- * @param profile - Family/community profile for personalization. All strings must be pre-sanitized.
- * @param pm25 - 24-hour average PM2.5 concentration in µg/m³. Must be in range [0, 500].
+ * @param profile - Family/community profile. All strings must be pre-sanitized.
+ * @param pm25 - 24-hour average PM2.5 concentration in µg/m³ [0–500].
  * @param apiKey - Gemini API key. Stored in sessionStorage only, never persisted.
  * @returns Promise resolving to a complete, immutable DefenseBlueprint.
  * @throws {Error} If `apiKey` fails the `isValidApiKeyFormat` check.
- * @throws {Error} If the Gemini API call fails (network error, quota exceeded, etc.).
+ * @throws {Error} If the Gemini API call fails (network error, quota exceeded).
  * @throws {Error} If the API response cannot be parsed as valid JSON.
  * @example
  * const blueprint = await generateDefenseBlueprint(
@@ -221,94 +344,12 @@ export async function generateDefenseBlueprint(
   pm25: number,
   apiKey: string,
 ): Promise<DefenseBlueprint> {
-  // Security: validate API key format before use
   if (!isValidApiKeyFormat(apiKey)) {
     throw new Error('Invalid API key format. Please check your Gemini API key and try again.');
   }
-
-  const ai = new GoogleGenAI({ apiKey: apiKey.trim() });
-  const prompt = buildDefensePrompt(profile, pm25);
-
   logger.info('Generating defense blueprint via Gemini 2.0 Flash multi-agent matrix...');
-
-  const response = await ai.models.generateContent({
-    model: GEMINI_MODEL,
-    contents: prompt,
-    config: {
-      temperature: 0.3, // Low temperature for deterministic, fact-based output
-      responseMimeType: 'application/json',
-    },
-  });
-
-  const rawText = response.text ?? '{}';
-
-  // Security: prototype-pollution-safe JSON parsing
-  let parsed: Record<string, unknown>;
-  try {
-    const temp = JSON.parse(rawText) as unknown;
-    if (typeof temp !== 'object' || temp === null || Array.isArray(temp)) {
-      throw new Error('Response is not a JSON object');
-    }
-    // Create clean object without prototype chain
-    parsed = Object.assign(Object.create(null) as Record<string, unknown>, temp as Record<string, unknown>);
-  } catch {
-    logger.error('Failed to parse Gemini JSON response', rawText.slice(0, 200));
-    throw new Error('AI response could not be parsed. Please try again.');
-  }
-
-  // Deterministic math calculations — not dependent on AI output
-  const aqiResult = calculateAqi(pm25);
-  const cigaretteEquivalence = calculateCigaretteEquivalence(pm25);
-  const corsiRosenthalSpec = calculateCorsiRosenthalSpec(
-    profile.dwellingType === 'house' ? 25 : 18,
-  );
-  const safeWindows = calculateSafeActivityWindows(aqiResult.aqi);
-
-  // Build RFC 5545 calendar
-  const icsEvents = safeWindows
-    .filter((w) => !w.activityType.startsWith('AVOID'))
-    .map((w) =>
-      generateIcsEvent(
-        `🌬️ AeroShield Safe Window — ${sanitizeInput(profile.location)}`,
-        w.startHour,
-        w.endHour,
-        `Location: ${sanitizeInput(profile.location)}\nAQI: ${aqiResult.aqi} (${aqiResult.category})\n${w.notes}`,
-      ),
-    );
-  const calendarIcsContent = generateIcsCalendar(icsEvents);
-
-  // Safe extraction — never trust AI output directly
-  const rawAlts = Array.isArray(parsed['sustainableAlternatives'])
-    ? (parsed['sustainableAlternatives'] as unknown[])
-    : [];
-
-  const sustainableAlternatives: readonly SustainableAlternative[] = rawAlts
-    .filter((item): item is Record<string, unknown> => typeof item === 'object' && item !== null)
-    .map((item) => ({
-      conventionalPractice: sanitizeInput(item['conventionalPractice']),
-      alternative: sanitizeInput(item['alternative']),
-      co2SavedKgPerYear: typeof item['co2SavedKgPerYear'] === 'number' ? item['co2SavedKgPerYear'] : 0,
-      pm25ReductionUgM3: typeof item['pm25ReductionUgM3'] === 'number' ? item['pm25ReductionUgM3'] : 0,
-      moneySavedInrPerYear: typeof item['moneySavedInrPerYear'] === 'number' ? item['moneySavedInrPerYear'] : 0,
-      adoptionDifficulty: ([1, 2, 3, 4, 5].includes(item['adoptionDifficulty'] as number)
-        ? item['adoptionDifficulty']
-        : 3) as 1 | 2 | 3 | 4 | 5,
-    }));
-
-  const healthAdvisory = typeof parsed['healthAdvisory'] === 'string'
-    ? sanitizeInput(parsed['healthAdvisory'])
-    : 'Health advisory unavailable. Please retry.';
-
-  return {
-    aqiResult,
-    cigaretteEquivalence,
-    safeWindows,
-    indoorActionPlan: safeStringArray(parsed['indoorActionPlan']),
-    lowEmissionRoutine: safeStringArray(parsed['lowEmissionRoutine']),
-    sustainableAlternatives,
-    communityActions: safeStringArray(parsed['communityActions']),
-    corsiRosenthalSpec,
-    calendarIcsContent,
-    healthAdvisory,
-  };
+  const prompt = buildDefensePrompt(profile, pm25);
+  const rawText = await callGeminiApi(apiKey, prompt);
+  const parsed = parseGeminiResponse(rawText);
+  return assembleBlueprintFromParsed(profile, pm25, parsed);
 }

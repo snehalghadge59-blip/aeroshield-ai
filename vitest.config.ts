@@ -5,7 +5,8 @@
  *
  * Environment: node (pure TypeScript unit tests — no DOM required)
  * Suite coverage: math engine, sanitizer, security, constants, presets,
- *                 impact simulator, logger, boundary values, ICS calendar.
+ *                 impact simulator, logger, boundary values, ICS calendar,
+ *                 component exports and prop-type contracts.
  */
 
 import { defineConfig } from 'vitest/config';
