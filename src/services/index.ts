@@ -12,3 +12,4 @@ export {
   generateDefenseBlueprint,
 } from './geminiService.js';
 export { EVALUATOR_PRESETS } from './presets.js';
+export { buildDefensePrompt } from './promptBuilder.js';

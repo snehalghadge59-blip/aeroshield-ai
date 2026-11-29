@@ -35,6 +35,44 @@ import type { DefenseBlueprint } from '../types/index.js';
 type AppPhase = 'landing' | 'generating' | 'results';
 
 /**
+ * Result of form validation — either valid inputs or an error message.
+ * Discriminated union for exhaustive handling.
+ */
+type ValidationResult =
+  | { valid: true; apiKey: string; pm25Value: number; locationClean: string }
+  | { valid: false; error: string };
+
+/**
+ * Validates and sanitizes all form inputs before blueprint generation.
+ * Pure function — no side effects, no state mutations.
+ *
+ * @param state - Current Dashboard form state.
+ * @param storedKey - Previously stored API key from sessionStorage.
+ * @returns ValidationResult discriminated union.
+ * @example
+ * const result = validateFormInputs(state, storedKey);
+ * if (!result.valid) setState(prev => ({ ...prev, error: result.error }));
+ */
+function validateFormInputs(
+  state: DashboardState,
+  storedKey: string | null,
+): ValidationResult {
+  const apiKey = state.apiKeyInput.trim() || storedKey || '';
+  if (!apiKey || !isValidApiKeyFormat(apiKey)) {
+    return { valid: false, error: 'Please enter a valid Gemini API key (at least 20 characters, no spaces).' };
+  }
+  const pm25Value = validateNumber(parseFloat(state.pm25), 0, 500, -1);
+  if (pm25Value < 0) {
+    return { valid: false, error: 'PM2.5 must be a number between 0 and 500 µg/m³.' };
+  }
+  const locationClean = sanitizeLocation(state.location);
+  if (!locationClean) {
+    return { valid: false, error: 'Please enter a valid city or location name.' };
+  }
+  return { valid: true, apiKey, pm25Value, locationClean };
+}
+
+/**
  * Dashboard component state.
  * Extends {@link LandingFormState} with phase and blueprint fields.
  * All fields explicitly typed — no dynamic key access.
@@ -141,32 +179,19 @@ export default function Dashboard(): ReactNode {
 
   /**
    * Generates a live blueprint via Gemini 2.0 Flash.
-   * Validates all inputs, sanitizes strings, calls generateDefenseBlueprint.
-   * @throws {Error} If API key format is invalid.
+   * Validates all inputs via {@link validateFormInputs}, then calls generateDefenseBlueprint.
    * @throws {Error} If Gemini API call fails or response cannot be parsed as JSON.
    * @example
    * // Triggered by LandingForm's onGenerate prop
    * await handleGenerate();
    */
   const handleGenerate = useCallback(async (): Promise<void> => {
-    const apiKey = state.apiKeyInput.trim() || storedKey || '';
-    if (!apiKey || !isValidApiKeyFormat(apiKey)) {
-      setState((prev) => ({
-        ...prev,
-        error: 'Please enter a valid Gemini API key (at least 20 characters, no spaces).',
-      }));
+    const validation = validateFormInputs(state, storedKey);
+    if (!validation.valid) {
+      setState((prev) => ({ ...prev, error: validation.error }));
       return;
     }
-    const pm25Value = validateNumber(parseFloat(state.pm25), 0, 500, -1);
-    if (pm25Value < 0) {
-      setState((prev) => ({ ...prev, error: 'PM2.5 must be a number between 0 and 500 µg/m³.' }));
-      return;
-    }
-    const locationClean = sanitizeLocation(state.location);
-    if (!locationClean) {
-      setState((prev) => ({ ...prev, error: 'Please enter a valid city or location name.' }));
-      return;
-    }
+    const { apiKey, pm25Value, locationClean } = validation;
     storeApiKey(apiKey);
     setState((prev) => ({ ...prev, phase: 'generating', error: null }));
     try {
