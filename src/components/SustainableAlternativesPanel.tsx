@@ -23,7 +23,7 @@ interface SustainableAlternativesPanelProps {
 function SustainableAlternativesPanelComponent({ alternatives }: SustainableAlternativesPanelProps): ReactNode {
   return (
     <article className="card" aria-label="Sustainable alternatives with quantified impact">
-      <p className="section-heading">♻️ Sustainable Alternatives — Quantified Impact</p>
+      <h2 className="section-heading">♻️ Sustainable Alternatives — Quantified Impact</h2>
 
       {alternatives.length === 0 ? (
         <p style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>

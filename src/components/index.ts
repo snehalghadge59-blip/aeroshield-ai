@@ -10,4 +10,5 @@ export { default as SafeWindowsPanel } from './SafeWindowsPanel.js';
 export { default as CorsiRosenthalPanel } from './CorsiRosenthalPanel.js';
 export { default as ActionPlanPanel } from './ActionPlanPanel.js';
 export { default as SustainableAlternativesPanel } from './SustainableAlternativesPanel.js';
-export { default as ImpactSimulator } from './ImpactSimulator.js';
+export { default as ImpactSimulator, INTERVENTIONS } from './ImpactSimulator.js';
+export type { ImpactIntervention } from './ImpactSimulator.js';

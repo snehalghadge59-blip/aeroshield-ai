@@ -26,9 +26,9 @@ function AqiPanelComponent({ aqiResult }: AqiPanelProps): ReactNode {
 
   return (
     <article className="card" aria-label={`Air Quality Index: ${aqiResult.aqi} — ${aqiResult.category}`}>
-      <p className="section-heading">
+      <h2 className="section-heading">
         💨 Current Air Quality Index
-      </p>
+      </h2>
 
       <div className="aqi-gauge" style={{ padding: '1.5rem 0' }}>
         <div
@@ -107,8 +107,11 @@ function AqiPanelComponent({ aqiResult }: AqiPanelProps): ReactNode {
             background: 'linear-gradient(to right, #22c55e 0%, #eab308 20%, #f97316 30%, #ef4444 40%, #a855f7 60%, #7f1d1d 100%)',
             position: 'relative',
           }}
-          role="img"
-          aria-label={`AQI scale showing current value at ${aqiResult.aqi}`}
+          role="progressbar"
+          aria-label={`AQI scale: current value ${aqiResult.aqi} out of 500 — ${aqiResult.category}`}
+          aria-valuenow={aqiResult.aqi}
+          aria-valuemin={0}
+          aria-valuemax={500}
         >
           <div
             style={{
@@ -122,6 +125,7 @@ function AqiPanelComponent({ aqiResult }: AqiPanelProps): ReactNode {
               borderRadius: '50%',
               transform: 'translateX(-50%)',
             }}
+            aria-hidden="true"
           />
         </div>
       </div>

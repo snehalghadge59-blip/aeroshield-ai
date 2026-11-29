@@ -8,6 +8,7 @@ export {
   getApiKey,
   storeApiKey,
   clearApiKey,
+  isValidApiKeyFormat,
   generateDefenseBlueprint,
 } from './geminiService.js';
 export { EVALUATOR_PRESETS } from './presets.js';

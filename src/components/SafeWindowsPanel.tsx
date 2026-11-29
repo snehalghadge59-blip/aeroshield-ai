@@ -23,7 +23,7 @@ interface SafeWindowsPanelProps {
 function SafeWindowsPanelComponent({ windows }: SafeWindowsPanelProps): ReactNode {
   return (
     <article className="card" aria-label="Safe outdoor activity windows">
-      <p className="section-heading">🕐 Diurnal Inversion Activity Windows</p>
+      <h2 className="section-heading">🕐 Diurnal Inversion Activity Windows</h2>
       <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginBottom: '1rem' }}>
         Winter thermal inversions trap pollutants at ground level during night and morning.
         Solar heating (12:00–15:00) briefly disperses the inversion layer.

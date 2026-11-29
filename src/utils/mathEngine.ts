@@ -18,6 +18,11 @@ import {
   CR_BOX_EFFICIENCY_COEFFICIENT,
   WINTER_INVERSION_PEAK_HOURS,
   WINTER_SAFE_HOURS,
+  CR_FILTER_COST_INR,
+  CR_FAN_COST_INR,
+  CR_TAPE_COST_INR,
+  CR_COMMERCIAL_HEPA_COST_INR,
+  CR_LARGE_ROOM_THRESHOLD_SQM,
 } from '../constants/index.js';
 
 import type {
@@ -130,16 +135,13 @@ export function calculateCorsiRosenthalSpec(
   const cadrM3PerHour = Math.round(fanFlowM3h * CR_BOX_EFFICIENCY_COEFFICIENT);
 
   // Filter count based on room size (larger rooms need 5-filter cube build)
-  const filterCount = roomAreaSqM > 30 ? 5 : 4;
+  const filterCount = roomAreaSqM > CR_LARGE_ROOM_THRESHOLD_SQM ? 5 : 4;
   const filterSizeInches = filterCount === 5 ? '20x20x2' : '20x20x1';
   const fanDiameterInches = 20;
 
-  // Cost estimates in INR (2024 market prices)
-  const filterCostPerUnit = 850; // MERV-13 20x20 filter, INR
-  const fanCost = 2200;          // Crompton/Havells 20" box fan, INR
-  const tapeCost = 150;          // Aluminum HVAC tape
-  const estimatedCostInr = filterCount * filterCostPerUnit + fanCost + tapeCost;
-  const commercialEquivalentCostInr = 25000; // Equivalent commercial HEPA unit
+  // Cost estimates in INR — see CR_* constants (sources: Amazon India, Flipkart)
+  const estimatedCostInr = filterCount * CR_FILTER_COST_INR + CR_FAN_COST_INR + CR_TAPE_COST_INR;
+  const commercialEquivalentCostInr = CR_COMMERCIAL_HEPA_COST_INR;
   const savingsPercent = Math.round(
     ((commercialEquivalentCostInr - estimatedCostInr) /
       commercialEquivalentCostInr) *

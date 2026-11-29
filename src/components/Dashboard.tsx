@@ -312,7 +312,7 @@ export default function Dashboard(): ReactNode {
                 background: `linear-gradient(135deg, ${blueprint.aqiResult.color}15, var(--color-bg-card))`,
               }}
             >
-              <p className="section-heading" style={{ marginBottom: '0.5rem' }}>⚕️ Health Advisory</p>
+              <h2 className="section-heading" style={{ marginBottom: '0.5rem' }}>⚕️ Health Advisory</h2>
               <p style={{ color: 'var(--color-text-primary)', lineHeight: 1.7, fontSize: '0.95rem' }}>
                 {blueprint.healthAdvisory}
               </p>

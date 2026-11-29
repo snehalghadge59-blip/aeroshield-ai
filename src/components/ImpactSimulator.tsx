@@ -10,7 +10,8 @@ import { useState, useMemo, memo, type ReactNode } from 'react';
 import { Sliders, CheckCircle2 } from 'lucide-react';
 import { BERKELEY_EARTH_CIGARETTE_CONSTANT } from '../constants/index.js';
 
-interface ImpactIntervention {
+/** Represents a single intervention option in the Impact Simulator */
+export interface ImpactIntervention {
   readonly id: string;
   readonly title: string;
   readonly category: 'iaq_hack' | 'routine' | 'sustainable_alt' | 'community';
@@ -21,7 +22,8 @@ interface ImpactIntervention {
   readonly description: string;
 }
 
-const INTERVENTIONS: readonly ImpactIntervention[] = [
+/** All available impact interventions — exported for use in tests and other components */
+export const INTERVENTIONS: readonly ImpactIntervention[] = [
   {
     id: 'cr_purifier',
     title: 'Deploy DIY Corsi-Rosenthal Box Fan Purifier',
@@ -149,10 +151,10 @@ function ImpactSimulatorComponent({ basePm25 }: ImpactSimulatorProps): ReactNode
     <article className="card" aria-label="Interactive Direct Impact & ROI Simulator" style={{ marginTop: '1.5rem' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
         <div>
-          <p className="section-heading" style={{ margin: 0 }}>
+          <h2 className="section-heading" style={{ margin: 0 }}>
             <Sliders size={16} aria-hidden="true" style={{ display: 'inline', marginRight: '6px' }} />
             Interactive Direct Impact ROI Simulator
-          </p>
+          </h2>
           <p style={{ fontSize: '0.825rem', color: 'var(--color-text-muted)', marginTop: '0.25rem' }}>
             Toggle lifestyle hacks &amp; community measures to see live calculated health, carbon, and financial returns.
           </p>
@@ -277,5 +279,3 @@ function ImpactSimulatorComponent({ basePm25 }: ImpactSimulatorProps): ReactNode
 
 const ImpactSimulator = memo(ImpactSimulatorComponent);
 export default ImpactSimulator;
-export { INTERVENTIONS };
-export type { ImpactIntervention };

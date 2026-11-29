@@ -27,7 +27,7 @@ function HealthMetricsPanelComponent({ cigaretteEquivalence, aqiResult }: Health
 
   return (
     <article className="card" aria-label="Health impact metrics">
-      <p className="section-heading">⚕️ Health Impact Quantification</p>
+      <h2 className="section-heading">⚕️ Health Impact Quantification</h2>
       <p style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginBottom: '1rem' }}>
         Source: Berkeley Earth Air Quality Report — R. Muller &amp; R. Rohde (22 µg/m³ ≈ 1 cigarette/day)
       </p>
@@ -89,15 +89,22 @@ function HealthMetricsPanelComponent({ cigaretteEquivalence, aqiResult }: Health
             <span>PM₂.₅ Level: {pm25Average} µg/m³</span>
             <span>WHO Safe: 5 µg/m³</span>
           </div>
-          <div className="progress-bar">
-            <div
-              className="progress-bar__fill"
-              style={{
-                width: `${Math.min((pm25Average / 500) * 100, 100)}%`,
-                background: aqiResult.color,
-              }}
-            />
-          </div>
+        <div
+          className="progress-bar"
+          role="progressbar"
+          aria-label={`PM₂.₅ level ${pm25Average} µg/m³ out of maximum 500 µg/m³`}
+          aria-valuenow={pm25Average}
+          aria-valuemin={0}
+          aria-valuemax={500}
+        >
+          <div
+            className="progress-bar__fill"
+            style={{
+              width: `${Math.min((pm25Average / 500) * 100, 100)}%`,
+              background: aqiResult.color,
+            }}
+          />
+        </div>
         </div>
 
         <p style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', textAlign: 'center', fontStyle: 'italic' }}>

@@ -23,7 +23,7 @@ interface CorsiRosenthalPanelProps {
 function CorsiRosenthalPanelComponent({ spec }: CorsiRosenthalPanelProps): ReactNode {
   return (
     <article className="card" aria-label="DIY Corsi-Rosenthal air purifier build guide">
-      <p className="section-heading">🔧 DIY Corsi-Rosenthal Air Purifier</p>
+      <h2 className="section-heading">🔧 DIY Corsi-Rosenthal Air Purifier</h2>
       <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginBottom: '1rem' }}>
         MERV-13 box fan build — {spec.savingsPercent}% cheaper than commercial HEPA units.
         Invented by Richard Corsi &amp; Jim Rosenthal. Validated by multiple peer-reviewed studies.

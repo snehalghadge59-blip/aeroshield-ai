@@ -134,3 +134,22 @@ export const MAX_INPUT_LENGTH = 2000 as const;
 /** ICS calendar format constants */
 export const ICS_PRODID = '-//AeroShield AI//Urban Air Quality Defense Engine//EN' as const;
 export const ICS_VERSION = '2.0' as const;
+
+/**
+ * Corsi-Rosenthal DIY purifier cost constants (INR, 2026 Indian market).
+ * Updated annually — sources: Amazon India, Flipkart hardware listings.
+ */
+/** MERV-13 20×20 filter unit cost in INR */
+export const CR_FILTER_COST_INR = 850 as const;
+/** Crompton/Havells 20-inch box fan cost in INR */
+export const CR_FAN_COST_INR = 2200 as const;
+/** Aluminium HVAC tape roll cost in INR */
+export const CR_TAPE_COST_INR = 150 as const;
+/** Commercial-grade equivalent HEPA purifier cost in INR (Dyson/Philips tier) */
+export const CR_COMMERCIAL_HEPA_COST_INR = 25000 as const;
+
+/** WHO 24-hour PM2.5 safe guideline value in µg/m³ (2021 revision) */
+export const WHO_PM25_SAFE_UGM3 = 5 as const;
+
+/** Room area threshold (m²) above which a 5-filter CR box build is recommended */
+export const CR_LARGE_ROOM_THRESHOLD_SQM = 30 as const;

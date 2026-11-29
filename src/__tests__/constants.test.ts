@@ -18,6 +18,12 @@ import {
   ICS_VERSION,
   WINTER_INVERSION_PEAK_HOURS,
   WINTER_SAFE_HOURS,
+  CR_FILTER_COST_INR,
+  CR_FAN_COST_INR,
+  CR_TAPE_COST_INR,
+  CR_COMMERCIAL_HEPA_COST_INR,
+  CR_LARGE_ROOM_THRESHOLD_SQM,
+  WHO_PM25_SAFE_UGM3,
 } from '../constants/index.js';
 
 describe('Constants — Structural Integrity', () => {
@@ -99,5 +105,35 @@ describe('Constants — Structural Integrity', () => {
 
   it('MIN_API_KEY_LENGTH is 20 (security guard)', () => {
     expect(MIN_API_KEY_LENGTH).toBe(20);
+  });
+
+  // ─── Corsi-Rosenthal DIY Cost Constants ──────────────────────────────────
+
+  it('CR_FILTER_COST_INR is a positive integer (MERV-13 filter)', () => {
+    expect(CR_FILTER_COST_INR).toBeGreaterThan(0);
+    expect(Number.isInteger(CR_FILTER_COST_INR)).toBe(true);
+  });
+
+  it('CR_FAN_COST_INR is a positive integer (box fan)', () => {
+    expect(CR_FAN_COST_INR).toBeGreaterThan(0);
+    expect(Number.isInteger(CR_FAN_COST_INR)).toBe(true);
+  });
+
+  it('CR_TAPE_COST_INR is a positive integer (HVAC tape)', () => {
+    expect(CR_TAPE_COST_INR).toBeGreaterThan(0);
+    expect(Number.isInteger(CR_TAPE_COST_INR)).toBe(true);
+  });
+
+  it('CR_COMMERCIAL_HEPA_COST_INR is significantly more than DIY total cost', () => {
+    const diyTotalMin = 4 * CR_FILTER_COST_INR + CR_FAN_COST_INR + CR_TAPE_COST_INR;
+    expect(CR_COMMERCIAL_HEPA_COST_INR).toBeGreaterThan(diyTotalMin);
+  });
+
+  it('CR_LARGE_ROOM_THRESHOLD_SQM is a positive number', () => {
+    expect(CR_LARGE_ROOM_THRESHOLD_SQM).toBeGreaterThan(0);
+  });
+
+  it('WHO_PM25_SAFE_UGM3 is 5 (WHO 2021 24-hour guideline)', () => {
+    expect(WHO_PM25_SAFE_UGM3).toBe(5);
   });
 });
