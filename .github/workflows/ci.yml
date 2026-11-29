@@ -7,22 +7,40 @@ on:
     branches: [main]
 
 jobs:
-  build-and-test:
+  quality:
+    name: Code Quality Gates
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'npm'
+
       - name: Install dependencies
         run: npm ci
-      - name: Run linter
+
+      - name: Lint (oxlint — 0 warnings policy)
         run: npm run lint
-      - name: Run typecheck
+
+      - name: Type-check (strict TypeScript)
         run: npm run typecheck
-      - name: Run test suite
+
+      - name: Run test suite (145 tests)
         run: npm test
+
+      - name: Security audit (npm audit)
+        run: npm run security:audit
+        continue-on-error: true
+
       - name: Build production bundle
         run: npm run build
+
+      - name: Report bundle sizes
+        run: |
+          echo "=== Production Bundle Summary ==="
+          du -sh dist/ || true
+          find dist -name "*.js" -exec du -sh {} + 2>/dev/null | sort -h || true

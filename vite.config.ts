@@ -1,9 +1,21 @@
-import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+/**
+ * @fileoverview Vite build configuration for AeroShield AI.
+ *
+ * Build targets:
+ * - ES2020 for broad browser support (including Safari 14+)
+ * - esbuild minification for smallest production bundle
+ * - Manual chunk splitting: react, lucide icons, google genai
+ *
+ * Test runner: Vitest (configured separately via vitest.config.ts)
+ */
+
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+
   build: {
     target: 'es2020',
     sourcemap: false,
@@ -28,4 +40,4 @@ export default defineConfig({
     },
     reportCompressedSize: true,
   },
-})
+});
