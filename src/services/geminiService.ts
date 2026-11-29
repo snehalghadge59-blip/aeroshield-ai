@@ -1,6 +1,12 @@
 /**
  * @fileoverview Gemini AI service for AeroShield AI.
  *
+ * Orchestrates the full blueprint generation pipeline via four focused helpers:
+ * - {@link buildDefensePrompt}           — multi-agent prompt construction (promptBuilder.ts)
+ * - {@link callGeminiApi}                — API call with structured JSON config
+ * - {@link parseGeminiResponse}          — prototype-pollution-safe JSON parsing
+ * - {@link assembleBlueprintFromParsed}  — math calculations + AI narrative merge
+ *
  * Security model:
  * - API key stored ONLY in sessionStorage (auto-cleared on tab close, never persisted)
  * - All user inputs sanitized via sanitizeInput() before prompt injection
@@ -27,6 +33,7 @@ import {
 } from '../utils/mathEngine.js';
 import { sanitizeInput } from '../utils/sanitizer.js';
 import { logger } from '../utils/logger.js';
+import { buildDefensePrompt } from './promptBuilder.js';
 import type { DefenseBlueprint, FamilyProfile, SustainableAlternative } from '../types/index.js';
 
 /**
@@ -90,88 +97,6 @@ export function clearApiKey(): void {
   } catch {
     logger.warn('Could not clear API key from sessionStorage');
   }
-}
-
-/**
- * Builds the multi-agent defense prompt for Gemini 2.0 Flash.
- * All user-supplied strings are sanitized before interpolation
- * to prevent prompt injection attacks.
- *
- * @param profile - Sanitized family/community profile.
- * @param pm25 - Validated PM2.5 concentration value.
- * @returns The complete structured JSON schema prompt string.
- */
-function buildDefensePrompt(profile: FamilyProfile, pm25: number): string {
-  const aqiResult = calculateAqi(pm25);
-  // All profile strings already sanitized by caller — double-sanitize for defense-in-depth
-  const safeLocation = sanitizeInput(profile.location);
-  const safeGroups = profile.highRiskGroups.map(sanitizeInput).join(', ') || 'none specified';
-
-  return `You are AeroShield AI, an Autonomous Urban Air Quality Defense Engine.
-You operate as a Multi-Agent Cognitive Matrix. For the following family profile and air quality data,
-synthesize a complete defense blueprint by acting as ALL 5 specialized agents simultaneously.
-
-CURRENT AIR QUALITY DATA:
-- Location: ${safeLocation}
-- PM2.5 Concentration: ${pm25} µg/m³ (24-hour average)
-- Calculated AQI: ${aqiResult.aqi} (${aqiResult.category})
-- Season: Winter (thermal inversion conditions apply)
-
-FAMILY PROFILE:
-- Members: ${profile.memberCount} people
-- High-risk groups present: ${safeGroups}
-- Has school-age children: ${profile.hasSchoolChildren}
-- Has outdoor commuter: ${profile.hasOutdoorCommuter}
-- Dwelling type: ${profile.dwellingType}
-- Part of housing society: ${profile.hasSociety}
-
-AGENT 1 — Atmospheric Chrono-Agent:
-Analyze the diurnal winter thermal inversion pattern for this location.
-Identify the peak pollution hours (nocturnal inversion: 05:00–09:00 and 20:00–23:00).
-Identify the safest mid-day window (12:00–15:00 when solar heating breaks the inversion).
-Explain WHY the inversion occurs in simple terms for a family.
-
-AGENT 2 — IAQ Bio-Architect:
-Generate 5 specific indoor air quality hacks for this dwelling type, including:
-- DIY Corsi-Rosenthal box fan air purifier using MERV-13 filters (mention it costs ~85% less than commercial HEPA)
-- Window sealing with weatherstripping and draft snakes
-- Indoor plants that act as bio-filters (Peace Lily, Spider Plant, Areca Palm)
-- Optimal indoor humidity range (40–60%) to minimize particulate suspension
-- Cooking hood usage during winter smog to prevent indoor NO2 spikes
-
-AGENT 3 — Low-Emission Routine Synthesizer:
-Create a specific hour-by-hour winter smog daily routine from 05:00 to 23:00.
-Include: commute alternatives (cycling indoors, work-from-home requests, electric/EV preference),
-school drop-off protocol, exercise timing, and cooking habits.
-
-AGENT 4 — Community Action Coordinator:
-${profile.hasSociety
-    ? 'Generate 4 housing society-level community actions: bulk MERV-13 filter purchase, corridor air scrubbing, anti-idling zone in parking, and stairwell airlock protocol.'
-    : 'Generate 4 neighborhood-level community actions: community carpooling, school zone anti-idling petition, local tree-planting drive, and clean air awareness circles.'
-  }
-
-AGENT 5 — Quantified Impact & Health Actuary:
-Calculate and explain:
-- Berkeley Earth cigarette equivalence: ${(pm25 / 22).toFixed(1)} cigarettes per day at this PM2.5 level
-- 3 sustainable alternatives with specific CO2 savings and cost savings in INR
-
-Respond with ONLY a valid JSON object (no markdown, no code blocks) matching this EXACT schema:
-{
-  "indoorActionPlan": ["string (5 items)"],
-  "lowEmissionRoutine": ["string (8 items — specific hourly schedule)"],
-  "communityActions": ["string (4 items)"],
-  "sustainableAlternatives": [
-    {
-      "conventionalPractice": "string",
-      "alternative": "string",
-      "co2SavedKgPerYear": number,
-      "pm25ReductionUgM3": number,
-      "moneySavedInrPerYear": number,
-      "adoptionDifficulty": 1
-    }
-  ],
-  "healthAdvisory": "string (2–3 sentences, plain language, specific to this family)"
-}`;
 }
 
 /**
@@ -317,10 +242,10 @@ function assembleBlueprintFromParsed(
  * Generates a complete AeroShield Defense Blueprint using Gemini 2.0 Flash.
  *
  * Orchestrates four focused helpers:
- * 1. {@link callGeminiApi}             — API call with structured JSON config
- * 2. {@link parseGeminiResponse}        — prototype-pollution-safe JSON parsing
- * 3. {@link assembleBlueprintFromParsed} — math calculations + AI narrative merge
- * 4. {@link extractSustainableAlternatives} — validated alternative extraction
+ * 1. {@link buildDefensePrompt}          — multi-agent prompt construction
+ * 2. {@link callGeminiApi}               — API call with structured JSON config
+ * 3. {@link parseGeminiResponse}         — prototype-pollution-safe JSON parsing
+ * 4. {@link assembleBlueprintFromParsed} — math calculations + AI narrative merge
  *
  * @param profile - Family/community profile. All strings must be pre-sanitized.
  * @param pm25 - 24-hour average PM2.5 concentration in µg/m³ [0–500].

@@ -1,7 +1,13 @@
 /**
  * @fileoverview Interactive Direct Impact Simulator component for AeroShield AI.
+ *
  * Enables families and communities to toggle lifestyle and IAQ interventions,
  * instantly recalculating direct health, carbon, and financial returns.
+ *
+ * Data (INTERVENTIONS catalog) lives in {@link module:constants/interventions}
+ * to enforce separation of concerns — this component handles rendering and
+ * interaction logic only. Types and data are re-exported from this module
+ * for backwards compatibility with existing imports.
  *
  * @module components/ImpactSimulator
  */
@@ -9,83 +15,16 @@
 import { useState, useMemo, memo, useCallback, type ReactNode } from 'react';
 import { Sliders, CheckCircle2 } from 'lucide-react';
 import { BERKELEY_EARTH_CIGARETTE_CONSTANT } from '../constants/index.js';
+import {
+  INTERVENTIONS,
+  type ImpactIntervention,
+} from '../constants/interventions.js';
 
-/** Represents a single intervention option in the Impact Simulator */
-export interface ImpactIntervention {
-  readonly id: string;
-  readonly title: string;
-  readonly category: 'iaq_hack' | 'routine' | 'sustainable_alt' | 'community';
-  readonly targetScope: 'family' | 'community';
-  readonly pm25ReductionUgM3: number;
-  readonly co2SavedKgYear: number;
-  readonly inrSavedYear: number;
-  readonly description: string;
-}
+// Re-export for backwards compatibility with existing barrel imports
+export type { ImpactIntervention };
+export { INTERVENTIONS };
 
-/** All available impact interventions — exported for use in tests and other components */
-export const INTERVENTIONS: readonly ImpactIntervention[] = [
-  {
-    id: 'cr_purifier',
-    title: 'Deploy DIY Corsi-Rosenthal Box Fan Purifier',
-    category: 'iaq_hack',
-    targetScope: 'family',
-    pm25ReductionUgM3: 65,
-    co2SavedKgYear: 120,
-    inrSavedYear: 21450,
-    description: '4× MERV-13 filter cube + 20" fan delivers 2,447 m³/hr CADR at 86% lower cost than HEPA.',
-  },
-  {
-    id: 'diurnal_ventilation',
-    title: 'Seal Windows & Time Diurnal Ventilation (12:00–15:00)',
-    category: 'routine',
-    targetScope: 'family',
-    pm25ReductionUgM3: 40,
-    co2SavedKgYear: 80,
-    inrSavedYear: 4500,
-    description: 'Exploits mid-day solar heating dispersal; prevents ground inversion particulate infiltration.',
-  },
-  {
-    id: 'induction_cooking',
-    title: 'Shift to Induction Cooking from Gas Stove',
-    category: 'sustainable_alt',
-    targetScope: 'family',
-    pm25ReductionUgM3: 35,
-    co2SavedKgYear: 310,
-    inrSavedYear: 3200,
-    description: 'Eliminates indoor nitrogen dioxide (NO₂) and ultrafine soot during severe winter smog.',
-  },
-  {
-    id: 'ev_carpool_commute',
-    title: 'Staggered Commute & Metro / EV Carpool Shift',
-    category: 'routine',
-    targetScope: 'family',
-    pm25ReductionUgM3: 25,
-    co2SavedKgYear: 680,
-    inrSavedYear: 36000,
-    description: 'Avoids 08:00 peak traffic smog and eliminates single-occupancy tailpipe emissions.',
-  },
-  {
-    id: 'society_dg_curfew',
-    title: 'Housing Society Diesel Generator Curfew',
-    category: 'community',
-    targetScope: 'community',
-    pm25ReductionUgM3: 85,
-    co2SavedKgYear: 2400,
-    inrSavedYear: 85000,
-    description: 'Bans backup diesel generator runtime during severe smog in favor of shared battery storage.',
-  },
-  {
-    id: 'community_green_barrier',
-    title: 'Society Green Buffer & Bio-retention Perimeter',
-    category: 'community',
-    targetScope: 'community',
-    pm25ReductionUgM3: 30,
-    co2SavedKgYear: 450,
-    inrSavedYear: 12000,
-    description: 'Evergreen foliage and vertical plant barriers capture particulate matter before reaching balconies.',
-  },
-];
-
+/** Props for the ImpactSimulator component. */
 interface ImpactSimulatorProps {
   /** Baseline PM2.5 level for contextual relative calculations. */
   readonly basePm25: number;
@@ -96,6 +35,8 @@ interface ImpactSimulatorProps {
  *
  * @param props - Component props containing the baseline PM2.5 level.
  * @returns ReactNode representing the interactive impact simulator.
+ * @example
+ * <ImpactSimulator basePm25={185} />
  */
 function ImpactSimulatorComponent({ basePm25 }: ImpactSimulatorProps): ReactNode {
   const [activeScope, setActiveScope] = useState<'family' | 'community'>('family');
